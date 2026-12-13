@@ -11,8 +11,9 @@ Preserve unrelated keys and write a basicMemory object with primaryProject,
 secondaryProjects, focus, sessionProfile (general or coding), rememberFolder
 (default agy/remember), recallTimeframe (7d), and placementConventions.
 Explain and let the user opt out of recallOnTurn (default true; one bounded
-remote search for each new user turn) and checkpointOnStop (default true;
-request a deliberate maintenance decision after substantive completed work).
+remote search for each new user turn) and rememberOnStop (default true;
+consider durable knowledge after substantive completed work, not a checkpoint;
+use an existing checkpointOnStop value as a fallback when migrating).
 Persist both as JSON booleans.
 For coding profile verify a stable repository identity with Git and ask the user
 to confirm it before writing repository. Use the MCP tools to inspect the chosen

@@ -22,7 +22,7 @@ from lifecycle import (claim, injection, recall_rows, safe_query, stop_result,
 
 def settings(directory):
     cfg = {"captureFolder": "agy/" + directory.name if directory else "agy",
-           "recallOnTurn": True, "checkpointOnStop": True}
+           "recallOnTurn": True}
     paths = [Path.home() / ".gemini/config/basic-memory.json"]
     if directory:
         for parent in (directory, *directory.parents):

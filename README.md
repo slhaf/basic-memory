@@ -44,8 +44,8 @@ Disable an older local Basic Memory plugin to avoid duplicate servers and hooks.
 The Codex package preserves the upstream skills, native session-start recall,
 local lifecycle event capture, and post-compaction checkpoint prompt.
 Antigravity uses native SessionStart recall, bounded deduplicated topic recall
-on PreInvocation, and the upstream BM checkpoint workflow requested once per substantive
-completed turn via Stop. It does not implement a native PreCompact hook or
+on PreInvocation, and optional durable knowledge capture via Stop using the
+existing BM remember and decision skills, not an automatic checkpoint. It does not implement a native PreCompact hook or
 Codex's local lifecycle envelope archive. See [AGY lifecycle details](plugins/agy/README.md). Both keep note writes on the
 remote server. The uv-managed hook runtime is local, but no second local
 knowledge graph is needed for remote recall.

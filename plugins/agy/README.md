@@ -11,19 +11,20 @@ Uses the same remote MCP server as Codex. Project mapping is in
   search, and inject only not-yet-seen note content as fenced reference data.
 - Stop: only for normal, fully idle top-level turns with substantive tool work,
   a long answer, or compaction evidence; request at most one continuation to
-  run the upstream BM checkpoint workflow with AGY-specific host metadata. No raw
-  transcript is uploaded or automatically converted to a note. Writes remain
-  subject to normal tool approval and the user-selected primary project.
+  consider durable knowledge using the existing BM writing, remember and decision
+  skills. Skip capture when nothing merits it. No automatic checkpoint, raw
+  transcript upload, or routine progress log. Writes remain subject to normal
+  tool approval and the user-selected primary project.
 
 Automatic topic recall and Stop maintenance can be turned off separately with
-`recallOnTurn: false` and `checkpointOnStop: false` inside the basicMemory block.
+`recallOnTurn: false` and `rememberOnStop: false` inside the basicMemory block.
+The retired `checkpointOnStop` key is honored as a fallback for existing mappings.
 The local hook state contains only hashed deduplication markers, not a graph or
 conversation content. Topic recall sends a bounded query to your selected BM
 server. Common credential-shaped inputs are skipped; this is not a complete
 secret detector. Use only a server you trust.
 
-The checkpoint prompt is adapted from the upstream v1.1.0 Codex hook, and
-the complete bm-checkpoint skill is generated from the upstream Codex skill
+The manually invoked bm-checkpoint skill is generated from the upstream Codex skill
 with only host-specific changes. The evidence, note structure, graph relations,
 immutable writes and resume confirmation rules are preserved.
 

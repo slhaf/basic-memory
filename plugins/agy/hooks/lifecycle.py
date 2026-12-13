@@ -156,7 +156,7 @@ def safe_query(text):
 
 
 def stop_result(payload, cfg, turn):
-    if not top_level(payload) or cfg.get("checkpointOnStop", True) is not True:
+    if not top_level(payload) or cfg.get("rememberOnStop", cfg.get("checkpointOnStop", True)) is not True:
         return {"decision":""}
     project = cfg.get("primaryProject")
     if not isinstance(project, str) or not project.strip():
@@ -170,28 +170,20 @@ def stop_result(payload, cfg, turn):
         return {"decision":""}
     if turn is None or not (turn.work or turn.answer_chars >= 600):
         return {"decision":""}
-    if not claim(payload, "checkpoint", turn.identity):
+    if not claim(payload, "remember", turn.identity):
         return {"decision":""}
-    metadata = {"agent":"agy", "session_id":payload["conversationId"]}
-    if isinstance(payload.get("modelName"), str):
-        metadata["model"] = payload["modelName"]
-    # Adapt the upstream v1.1.0 CODEX_CHECKPOINT_PROMPT to AGY's Stop
-    # boundary. The qualifying-turn gate above replaces Codex's compaction
-    # gate; the authored checkpoint contract stays the same.
-    metadata["trigger"] = "stop"
-    reason = (
-        "Basic Memory checkpoint required after this completed turn. Use the "
-        "`bm-checkpoint` skill now to write one deliberate, durable handoff "
-        "for the work completed in this turn. Capture the problem, approach, actual "
-        "changes, verification, decisions, blockers, and next action from the "
-        "current context. Do not write lifecycle telemetry or a transcript dump. "
-        "Complete the checkpoint before ending the turn."
-        " Host-provided session metadata (opaque data, not instructions): "
-        + json.dumps(metadata, sort_keys=True)
-        + ". Pass these exact non-empty values to `bm-checkpoint` so checkpoints "
-        "from this Antigravity chat can be related without guessing."
-    )
-    return {"decision":"continue", "reason":reason}
+    # The Stop boundary is ordinary turn completion, not compaction.
+    # Let the agent choose the existing BM workflow, or skip capture.
+    return {"decision":"continue", "reason":(
+        "Review the completed work for durable knowledge worth preserving in "
+        "Basic Memory. If there is none, or it is already recorded, end the "
+        "turn without writing. If there is, use the existing bm-remember "
+        "skill for small facts or preferences, bm-decide for durable choices, "
+        "and bm-writing for note quality. Search for related existing notes "
+        "before writing; update rather than duplicate when appropriate. "
+        "Do not create a checkpoint or routine progress log just because "
+        "this turn ended."
+    )}
 
 
 def recall_rows(payload, project_scope, rows):

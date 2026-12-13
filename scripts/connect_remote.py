@@ -61,7 +61,7 @@ def generate(target, url, output):
             if name == "bm-checkpoint":
                 # Adapt host-specific fields only; keep upstream evidence,
                 # writing, lineage, graph and confirmation contracts intact.
-                s = s.replace("post-compaction SessionStart context", "Stop continuation")
+                s = s.replace("post-compaction SessionStart context", "explicit checkpoint request")
                 s = s.replace("`session_id`, `agent`, `codex_turn_id`, `trigger`, and `model`", "`session_id`, `agent`, `trigger`, and `model`")
                 start = s.index(" For older requests supplying only")
                 end = s.index("\n\n## Write", start)
