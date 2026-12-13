@@ -1,0 +1,12 @@
+{
+  "basic-memory-session": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "uv run --quiet --script ./hooks/session_start.py",
+        "timeout": 30
+      }
+    ],
+    "enabled": true
+  }
+}

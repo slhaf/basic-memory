@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Build and optionally install native remote Basic Memory client plugins."""
+import argparse
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2) + "\n")
+
+def validate_url(url):
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or parts.password or parts.fragment or parts.query:
+        raise ValueError("Provide the full HTTP(S) MCP URL without credentials, query, or fragment")
+    return url
+
+def copy_tree(source, target):
+    shutil.copytree(source, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+def generate(target, url, output):
+    url = validate_url(url)
+    if target == "codex":
+        bundle = output / "codex-marketplace"
+        plugin = bundle / "plugins/codex"
+        copy_tree(ROOT / "plugins/codex", plugin)
+        launcher = plugin / "hooks/session_start.py"
+        source = launcher.read_text()
+        anchor = "    from basic_memory.cli.main import app\n"
+        if source.count(anchor) != 1:
+            raise RuntimeError("Upstream Codex hook changed; review remote adapter")
+        launcher.write_text(source.replace(anchor, anchor +
+            "    from basic_memory.cli.commands import hook\n"
+            "    import remote_search\n"
+            "    remote_search.configure(hook)\n"))
+        market = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text())
+        market["name"] = "basic-memory-remote"
+        market["interface"]["displayName"] = "Basic Memory Remote"
+        write_json(bundle / ".agents/plugins/marketplace.json", market)
+        write_json(plugin / ".mcp.json", {"mcpServers":{"basic-memory":{"url":url}}})
+        for path in plugin.rglob("*.md"):
+            s = path.read_text()
+            path.write_text(s.replace("codex@basic-memory", "codex@basic-memory-remote").replace("The plugin bundles an `.mcp.json` that starts\n   `uvx basic-memory mcp`.", "The remote plugin connects to its configured MCP URL."))
+    else:
+        bundle = plugin = output / "agy"
+        copy_tree(ROOT / "plugins/agy", plugin)
+        write_json(plugin / "mcp_config.json", {"mcpServers":{"basic-memory":{"serverUrl":url}}})
+        # Host-independent skills are reused; setup/status and checkpoint identity
+        # are adjusted below. AGY has no Codex-specific approval configuration.
+        for name in ("bm-writing", "bm-orient", "bm-remember", "bm-decide", "bm-share", "bm-checkpoint"):
+            src = ROOT / "plugins/codex/skills" / name / "SKILL.md"
+            dest = plugin / "skills" / name / "SKILL.md"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            s = src.read_text().replace("~/.codex/basic-memory.json", "~/.gemini/config/basic-memory.json").replace(".codex/basic-memory.json", ".agents/basic-memory.json")
+            s = s.replace("codex_session_id", "agy_legacy_session_id").replace("codex_session", "agy_session").replace("codex_turn_id", "agy_turn_id").replace("Codex", "Antigravity").replace("codex", "agy").replace("$bm-", "/bm-")
+            dest.write_text(s)
+        copy_tree(ROOT / "plugins/codex/schemas", plugin / "schemas")
+        old = plugin / "schemas/codex-session.md"
+        s = old.read_text().replace("CodexSession","AgySession").replace("Codex","Antigravity").replace("codex_session","agy_session").replace("codex","agy")
+        old.unlink()
+        (plugin / "schemas/agy-session.md").write_text(s)
+    shutil.copy2(ROOT / "plugins/remote/remote_search.py", plugin / "hooks/remote_search.py")
+    write_json(plugin / "hooks/remote.json", {"url": url})
+    return bundle
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--client", choices=("codex","agy","both"))
+    p.add_argument("--url")
+    p.add_argument("--output", type=Path, default=Path.home()/".local/share/basic-memory-remote")
+    p.add_argument("--generate-only", action="store_true", help="Build plugin packages without installing")
+    args = p.parse_args()
+    client = args.client or input("Client [codex/agy/both]: ").strip()
+    if client not in ("codex","agy","both"):
+        p.error("unknown client")
+    try:
+        url = validate_url(args.url or input("Remote BM MCP URL: ").strip())
+    except ValueError as exc:
+        p.error(str(exc))
+    targets = ("codex","agy") if client == "both" else (client,)
+    if not args.generate_only:
+        for target in targets:
+            if not shutil.which(target):
+                p.error(f"{target} CLI not found")
+    for target in targets:
+        bundle = generate(target, url, args.output.resolve())
+        print(f"{target}: {bundle}", flush=True)
+        if args.generate_only:
+            continue
+        if target == "codex":
+            subprocess.run(["codex","plugin","marketplace","add",str(bundle)],check=True)
+            subprocess.run(["codex","plugin","add","codex@basic-memory-remote"],check=True)
+            print("Review and trust hooks in /hooks; run $bm-setup to select a project.")
+        else:
+            subprocess.run(["agy","plugin","validate","--strict",str(bundle)],check=True)
+            subprocess.run(["agy","plugin","install",str(bundle)],check=True)
+            print("Run /bm-setup to select a project; review /hooks.")
+
+if __name__ == "__main__":
+    main()

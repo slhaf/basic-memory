@@ -9,6 +9,48 @@
 ![](https://badge.mcpx.dev?type=server 'MCP Server')
 ![](https://badge.mcpx.dev?type=dev 'MCP Dev')
 
+## Remote self-hosted clients (this fork)
+
+Use your existing Basic Memory MCP server without starting another knowledge
+graph on the client. The fork provides a local installer for **Codex** and
+**Antigravity CLI (agy)**. The original upstream plugins remain unchanged.
+
+```sh
+git clone -b remote-clients https://github.com/slhaf/basic-memory.git
+cd basic-memory
+python3 scripts/connect_remote.py
+```
+
+Choose `codex`, `agy`, or `both` and enter your complete Streamable HTTP MCP
+URL (for example, `http://memory.example.internal:8330/mcp`).
+
+Non-interactive usage:
+
+```sh
+python3 scripts/connect_remote.py --client codex --url http://memory.example.internal:8330/mcp
+python3 scripts/connect_remote.py --client agy --url http://memory.example.internal:8330/mcp
+```
+
+Requirements: Python 3, uv, the selected client CLI, and network access to your
+MCP endpoint. Use a trusted private network or authenticated HTTPS; this
+installer targets self-hosted endpoints without MCP authentication. Hook
+queries connect directly rather than inheriting system proxy variables.
+Add `--generate-only` to build inspectable plugin packages without installing.
+Generated packages and URL settings stay under
+`~/.local/share/basic-memory-remote` (or `--output`), not in this repository.
+
+After installation, review the client's hook trust settings and use
+`$bm-setup` (Codex) or `/bm-setup` (agy) to select the intended remote project.
+Disable an older local Basic Memory plugin to avoid duplicate servers and hooks.
+The Codex package preserves the upstream skills, native session-start recall,
+local lifecycle event capture, and post-compaction checkpoint prompt.
+Antigravity uses native SessionStart context injection and deliberate
+checkpoints; it does not currently implement automatic compaction checkpointing
+or Codex's local lifecycle envelope archive. Both keep note writes on the
+remote server. The uv-managed hook runtime is local, but no second local
+knowledge graph is needed for remote recall.
+
+
 ## Skip the install — try Basic Memory in the cloud
 
 Claude, Codex, or Cursor connected in 30 seconds. No Python, no JSON, no
