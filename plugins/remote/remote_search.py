@@ -24,31 +24,33 @@ def result_object(result):
                 continue
     raise ValueError("Basic Memory search did not return a JSON result")
 
-async def query(project_ref, *, note_types, filters=None, since=None):
-    # A missing mapping must not silently select an unrelated local or remote project.
-    if not project_ref:
-        return None
+async def call_search(args):
     from fastmcp import Client
     from fastmcp.client.transports import StreamableHttpTransport
     import httpx2
+
     async def search():
-        # Explicit direct connection: self-hosted endpoints commonly live on
-        # a private network. Never inherit unrelated system SOCKS/HTTP proxies.
         transport = StreamableHttpTransport(endpoint(),
             httpx_client_factory=lambda **kwargs: httpx2.AsyncClient(trust_env=False, **kwargs))
         async with Client(transport) as client:
-            args = dict(project=project_ref, note_types=note_types,
-                        items=["note"], page=1, page_size=5, output_format="json")
-            if filters is not None:
-                args["filters"] = filters
-            if since is not None:
-                args["since"] = since
             return result_object(await client.call_tool("bm_search", args))
     try:
         return await asyncio.wait_for(search(), timeout=10)
     except Exception as exc:
         print(f"Basic Memory remote search: {type(exc).__name__}", file=sys.stderr)
         return None
+
+
+async def query(project_ref, *, note_types, filters=None, since=None):
+    if not project_ref:
+        return None
+    args = dict(project=project_ref, note_types=note_types,
+                items=["note"], page=1, page_size=5, output_format="json")
+    if filters is not None:
+        args["filters"] = filters
+    if since is not None:
+        args["since"] = since
+    return await call_search(args)
 
 def configure(hook_module):
     if Path(__file__).with_name("remote.json").is_file():

@@ -44,9 +44,10 @@ After installation, review the client's hook trust settings and use
 Disable an older local Basic Memory plugin to avoid duplicate servers and hooks.
 The Codex package preserves the upstream skills, native session-start recall,
 local lifecycle event capture, and post-compaction checkpoint prompt.
-Antigravity uses native SessionStart context injection and deliberate
-checkpoints; it does not currently implement automatic compaction checkpointing
-or Codex's local lifecycle envelope archive. Both keep note writes on the
+Antigravity uses native SessionStart recall, bounded deduplicated topic recall
+on PreInvocation, and deliberate maintenance requested once per substantive
+completed turn via Stop. It does not implement a native PreCompact hook or
+Codex's local lifecycle envelope archive. See [AGY lifecycle details](plugins/agy/README.md). Both keep note writes on the
 remote server. The uv-managed hook runtime is local, but no second local
 knowledge graph is needed for remote recall.
 

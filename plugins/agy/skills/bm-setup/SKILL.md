@@ -10,6 +10,10 @@ projects. Ask whether settings should be user-level
 Preserve unrelated keys and write a basicMemory object with primaryProject,
 secondaryProjects, focus, sessionProfile (general or coding), rememberFolder
 (default agy/remember), recallTimeframe (7d), and placementConventions.
+Explain and let the user opt out of recallOnTurn (default true; one bounded
+remote search for each new user turn) and checkpointOnStop (default true;
+request a deliberate maintenance decision after substantive completed work).
+Persist both as JSON booleans.
 For coding profile verify a stable repository identity with Git and ask the user
 to confirm it before writing repository. Use the MCP tools to inspect the chosen
 project; seed missing schemas only with user approval, never overwrite existing

@@ -48,10 +48,12 @@ def generate(target, url, output):
     else:
         bundle = plugin = output / "agy"
         copy_tree(ROOT / "plugins/agy", plugin)
-        write_json(plugin / "mcp_config.json", {"mcpServers":{"basic-memory":{"serverUrl":url}}})
+        (plugin / "assets").mkdir(exist_ok=True)
+        shutil.copy2(ROOT / "plugins/codex/assets/logo.png", plugin / "assets/logo.png")
+        write_json(plugin / "mcp_config.json", {"mcpServers":{"bm":{"serverUrl":url}}})
         # Host-independent skills are reused; setup/status and checkpoint identity
         # are adjusted below. AGY has no Codex-specific approval configuration.
-        for name in ("bm-writing", "bm-orient", "bm-remember", "bm-decide", "bm-share", "bm-checkpoint"):
+        for name in ("bm-writing", "bm-orient", "bm-remember", "bm-decide", "bm-share"):
             src = ROOT / "plugins/codex/skills" / name / "SKILL.md"
             dest = plugin / "skills" / name / "SKILL.md"
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -61,6 +63,8 @@ def generate(target, url, output):
         copy_tree(ROOT / "plugins/codex/schemas", plugin / "schemas")
         old = plugin / "schemas/codex-session.md"
         s = old.read_text().replace("CodexSession","AgySession").replace("Codex","Antigravity").replace("codex_session","agy_session").replace("codex","agy")
+        s = "\n".join(line for line in s.splitlines() if "agy_session_id" not in line and "agy_turn_id" not in line)
+        s = s.replace("Legacy agy-specific session fields remain accepted for existing notes.", "")
         old.unlink()
         (plugin / "schemas/agy-session.md").write_text(s)
     shutil.copy2(ROOT / "plugins/remote/remote_search.py", plugin / "hooks/remote_search.py")
@@ -82,22 +86,25 @@ def main():
     except ValueError as exc:
         p.error(str(exc))
     targets = ("codex","agy") if client == "both" else (client,)
+    executables = {}
     if not args.generate_only:
         for target in targets:
-            if not shutil.which(target):
+            binary = shutil.which(target) or shutil.which(str(Path.home()/".local/bin"/target))
+            if not binary:
                 p.error(f"{target} CLI not found")
+            executables[target] = binary
     for target in targets:
         bundle = generate(target, url, args.output.resolve())
         print(f"{target}: {bundle}", flush=True)
         if args.generate_only:
             continue
         if target == "codex":
-            subprocess.run(["codex","plugin","marketplace","add",str(bundle)],check=True)
-            subprocess.run(["codex","plugin","add","codex@basic-memory-remote"],check=True)
+            subprocess.run([executables["codex"],"plugin","marketplace","add",str(bundle)],check=True)
+            subprocess.run([executables["codex"],"plugin","add","codex@basic-memory-remote"],check=True)
             print("Review and trust hooks in /hooks; run $bm-setup to select a project.")
         else:
-            subprocess.run(["agy","plugin","validate","--strict",str(bundle)],check=True)
-            subprocess.run(["agy","plugin","install",str(bundle)],check=True)
+            subprocess.run([executables["agy"],"plugin","validate","--strict",str(bundle)],check=True)
+            subprocess.run([executables["agy"],"plugin","install",str(bundle)],check=True)
             print("Run /bm-setup to select a project; review /hooks.")
 
 if __name__ == "__main__":

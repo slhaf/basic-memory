@@ -18,7 +18,7 @@ class RemoteClientTests(unittest.TestCase):
                 bundle = connect.generate(target, url, output)
                 plugin = bundle / "plugins/codex" if target == "codex" else bundle
                 config = json.loads((plugin / (".mcp.json" if target == "codex" else "mcp_config.json")).read_text())
-                server = config["mcpServers"]["basic-memory"]
+                server = config["mcpServers"]["basic-memory" if target == "codex" else "bm"]
                 self.assertEqual(server["url" if target == "codex" else "serverUrl"], url)
                 self.assertNotIn("command", server)
                 self.assertEqual(json.loads((plugin / "hooks/remote.json").read_text())["url"], url)
