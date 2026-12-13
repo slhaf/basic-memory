@@ -16,7 +16,7 @@ graph on the client. The fork provides a one-command installer for **Codex** and
 **Antigravity CLI (agy)**. The original upstream plugins remain unchanged.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/remote-clients/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/main/install.sh | bash
 ```
 
 Choose `codex`, `agy`, or `both` and enter your complete Streamable HTTP MCP
@@ -25,8 +25,8 @@ URL (for example, `http://memory.example.internal:8330/mcp`).
 Non-interactive usage:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/remote-clients/install.sh | bash -s -- --client codex --url http://memory.example.internal:8330/mcp
-curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/remote-clients/install.sh | bash -s -- --client agy --url http://memory.example.internal:8330/mcp
+curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/main/install.sh | bash -s -- --client codex --url http://memory.example.internal:8330/mcp
+curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/main/install.sh | bash -s -- --client agy --url http://memory.example.internal:8330/mcp
 ```
 
 No manual clone is required. The installer downloads a temporary source archive

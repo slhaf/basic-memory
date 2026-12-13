@@ -7,7 +7,7 @@ done
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-curl -fsSL https://codeload.github.com/slhaf/basic-memory/tar.gz/refs/heads/remote-clients -o "$work/source.tar.gz"
+curl -fsSL https://codeload.github.com/slhaf/basic-memory/tar.gz/refs/heads/main -o "$work/source.tar.gz"
 tar -xzf "$work/source.tar.gz" -C "$work" --strip-components=1
 # Preserve interactive prompts when the installer itself is piped into bash.
 if ( : </dev/tty ) 2>/dev/null; then
