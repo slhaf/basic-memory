@@ -12,13 +12,11 @@
 ## Remote self-hosted clients (this fork)
 
 Use your existing Basic Memory MCP server without starting another knowledge
-graph on the client. The fork provides a local installer for **Codex** and
+graph on the client. The fork provides a one-command installer for **Codex** and
 **Antigravity CLI (agy)**. The original upstream plugins remain unchanged.
 
 ```sh
-git clone -b remote-clients https://github.com/slhaf/basic-memory.git
-cd basic-memory
-python3 scripts/connect_remote.py
+curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/remote-clients/install.sh | bash
 ```
 
 Choose `codex`, `agy`, or `both` and enter your complete Streamable HTTP MCP
@@ -27,12 +25,13 @@ URL (for example, `http://memory.example.internal:8330/mcp`).
 Non-interactive usage:
 
 ```sh
-python3 scripts/connect_remote.py --client codex --url http://memory.example.internal:8330/mcp
-python3 scripts/connect_remote.py --client agy --url http://memory.example.internal:8330/mcp
+curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/remote-clients/install.sh | bash -s -- --client codex --url http://memory.example.internal:8330/mcp
+curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/remote-clients/install.sh | bash -s -- --client agy --url http://memory.example.internal:8330/mcp
 ```
 
-Requirements: Python 3, uv, the selected client CLI, and network access to your
-MCP endpoint. Use a trusted private network or authenticated HTTPS; this
+No manual clone is required. The installer downloads a temporary source archive
+and removes it after use. Requirements: bash, curl, tar, Python 3, uv, the
+selected client CLI, and network access to GitHub and your MCP endpoint. Use a trusted private network or authenticated HTTPS; this
 installer targets self-hosted endpoints without MCP authentication. Hook
 queries connect directly rather than inheriting system proxy variables.
 Add `--generate-only` to build inspectable plugin packages without installing.
