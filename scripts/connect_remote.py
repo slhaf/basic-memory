@@ -53,12 +53,30 @@ def generate(target, url, output):
         write_json(plugin / "mcp_config.json", {"mcpServers":{"bm":{"serverUrl":url}}})
         # Host-independent skills are reused; setup/status and checkpoint identity
         # are adjusted below. AGY has no Codex-specific approval configuration.
-        for name in ("bm-writing", "bm-orient", "bm-remember", "bm-decide", "bm-share"):
+        for name in ("bm-writing", "bm-orient", "bm-remember", "bm-decide", "bm-share", "bm-checkpoint"):
             src = ROOT / "plugins/codex/skills" / name / "SKILL.md"
             dest = plugin / "skills" / name / "SKILL.md"
             dest.parent.mkdir(parents=True, exist_ok=True)
             s = src.read_text().replace("~/.codex/basic-memory.json", "~/.gemini/config/basic-memory.json").replace(".codex/basic-memory.json", ".agents/basic-memory.json")
-            s = s.replace("codex_session_id", "agy_legacy_session_id").replace("codex_session", "agy_session").replace("codex_turn_id", "agy_turn_id").replace("Codex", "Antigravity").replace("codex", "agy").replace("$bm-", "/bm-")
+            if name == "bm-checkpoint":
+                # Adapt host-specific fields only; keep upstream evidence,
+                # writing, lineage, graph and confirmation contracts intact.
+                s = s.replace("post-compaction SessionStart context", "Stop continuation")
+                s = s.replace("`session_id`, `agent`, `codex_turn_id`, `trigger`, and `model`", "`session_id`, `agent`, `trigger`, and `model`")
+                start = s.index(" For older requests supplying only")
+                end = s.index("\n\n## Write", start)
+                s = s[:start] + s[end:]
+                s = s.replace("  - `codex_turn_id: <host-provided Codex turn id>`, when supplied\n", "")
+                s = s.replace("   Also search legacy notes with\n   `filters={\"codex_session_id\": \"<exact host-provided id>\"}`.\n", "")
+                s = s.replace("Page through both searches", "Page through the searches")
+                s = s.replace("Confirm the exact `agent`/`session_id` pair, or the exact\n   legacy `codex_session_id` when shared identity is absent.", "Confirm the exact `agent`/`session_id` pair.")
+                s = s.replace("When no project is pinned, discover projects with `bm_project_list()`", "When no project is pinned, discover projects with `bm_project_list()`")
+                if "codex_session_id" in s or "codex_turn_id" in s:
+                    raise RuntimeError("Upstream checkpoint metadata changed; review AGY adaptation")
+            s = s.replace("codex_session", "agy_session").replace("Codex", "Antigravity").replace("codex", "agy").replace("$bm-", "/bm-")
+            if name == "bm-orient":
+                s = s.replace("general and legacy Antigravity checkpoints", "general Antigravity checkpoints")
+                s = s.replace("Do not query\nlifecycle trace: `bm hook flush` archives it locally and never promotes it into\nthe graph.", "Do not query lifecycle trace.")
             dest.write_text(s)
         copy_tree(ROOT / "plugins/codex/schemas", plugin / "schemas")
         old = plugin / "schemas/codex-session.md"
