@@ -4,6 +4,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { Type } from "typebox";
 
 import { BmCommandError, bmCommandParts, projectArgs, runBm, runBmJson } from "./bm-cli.ts";
+import { remoteSearch, remoteWrite } from "./remote-mcp.ts";
 import { parseConfig, resolveConfigPath, type BasicMemoryPiConfig } from "./config.ts";
 import { registerNoteBrowser } from "./note-browser.ts";
 import { buildCaptureDraft, captureTurns, extractSessionTurns } from "./session.ts";
@@ -247,7 +248,12 @@ async function buildRecall(
     "--",
     query?.trim() || "Pi session",
   ];
-  const response = await runBmJson<SearchResponse>(cfg, searchArgs, { signal, timeoutMs: 30_000 });
+  // When mcpUrl is set, recall runs against the remote Basic Memory MCP server
+  // instead of the local `bm` CLI, so a self-hosted remote graph is the source
+  // of truth and no second local graph is created.
+  const response = cfg.mcpUrl
+    ? ((await remoteSearch(cfg, query, { signal, timeoutMs: 30_000 })) as SearchResponse)
+    : await runBmJson<SearchResponse>(cfg, searchArgs, { signal, timeoutMs: 30_000 });
   const rows = response.results ?? [];
   if (rows.length === 0) {
     return "Basic Memory found no Pi session checkpoints for this query.";
@@ -313,15 +319,24 @@ async function captureSession(
     ...(title?.trim() ? [] : ["--overwrite"]),
     ...projectArgs(cfg),
   ];
-  const result = await runBmJson<{ title?: string; permalink?: string; action?: string }>(
-    cfg,
-    writeArgs,
-    {
-      stdin: draft.content,
-      signal,
-      timeoutMs: 45_000,
-    },
-  );
+  // Remote mode writes the checkpoint to the configured MCP server; local mode
+  // keeps the `bm tool write` path. Same draft, same overwrite rule.
+  const result = cfg.mcpUrl
+    ? ((await remoteWrite(
+        cfg,
+        { title: draft.title, content: draft.content },
+        !title?.trim(),
+        { signal, timeoutMs: 45_000 },
+      )) as { title?: string; permalink?: string; action?: string })
+    : await runBmJson<{ title?: string; permalink?: string; action?: string }>(
+        cfg,
+        writeArgs,
+        {
+          stdin: draft.content,
+          signal,
+          timeoutMs: 45_000,
+        },
+      );
   const reference = result.permalink ? ` (${result.permalink})` : "";
   return `Captured ${result.action ?? "checkpoint"}: ${result.title ?? draft.title}${reference}`;
 }

@@ -24,6 +24,13 @@ def copy_tree(source, target):
 
 def generate(target, url, output):
     url = validate_url(url)
+    if target == "pi":
+        # The Pi package is already remote-aware (mcpUrl config + remote-mcp.ts);
+        # no build-time patching needed. Native MCP handles model tools and the
+        # note browser; mcpUrl routes checkpoint recall/capture to the remote.
+        bundle = output / "pi"
+        copy_tree(ROOT / "integrations/pi", bundle)
+        return bundle
     if target == "codex":
         bundle = output / "codex-marketplace"
         plugin = bundle / "plugins/codex"
@@ -91,13 +98,13 @@ def generate(target, url, output):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--client", choices=("codex","agy","both"))
+    p.add_argument("--client", choices=("codex","agy","pi","both"))
     p.add_argument("--url")
     p.add_argument("--output", type=Path, default=Path.home()/".local/share/basic-memory-remote")
     p.add_argument("--generate-only", action="store_true", help="Build plugin packages without installing")
     args = p.parse_args()
     client = args.client or input("Client [codex/agy/both]: ").strip()
-    if client not in ("codex","agy","both"):
+    if client not in ("codex","agy","pi","both"):
         p.error("unknown client")
     try:
         url = validate_url(args.url or input("Remote BM MCP URL: ").strip())
@@ -120,10 +127,14 @@ def main():
             subprocess.run([executables["codex"],"plugin","marketplace","add",str(bundle)],check=True)
             subprocess.run([executables["codex"],"plugin","add","codex@basic-memory-remote"],check=True)
             print("Review and trust hooks in /hooks; run $bm-setup to select a project.")
-        else:
+        elif target == "agy":
             subprocess.run([executables["agy"],"plugin","validate","--strict",str(bundle)],check=True)
             subprocess.run([executables["agy"],"plugin","install",str(bundle)],check=True)
             print("Run /bm-setup to select a project; review /hooks.")
+        else:
+            subprocess.run([executables["pi"],"mcp","add","basic-memory","--url",url],check=True)
+            subprocess.run([executables["pi"],"install",str(ROOT/"integrations/pi")],check=True)
+            print('Add "mcpUrl" to .pi/basic-memory.json; run /skill:basic-memory-pi-setup to pick a project.')
 
 if __name__ == "__main__":
     main()

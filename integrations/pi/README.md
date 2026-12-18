@@ -52,6 +52,7 @@ Keys:
 - `autoCapture`: capture after eligible settled turns and, with `useHookFlow: true`, before compaction. Defaults to `true`; requires `BASIC_MEMORY_PI_TRUST_WORKSPACE=1` before using workspace project mappings automatically.
 - `captureMinChars`: minimum session text before auto-capture, default `80`.
 - `mcpServerName`: runtime MCP server name in MCP mode, default `basic-memory`.
+- `mcpUrl`: optional Streamable HTTP MCP URL. When set, checkpoint recall (`/bm-recall`, auto recall) and capture (`/bm-capture`, auto capture) route to this remote server instead of the local `bm` CLI, so a self-hosted remote graph is the source of truth and no second local graph is created.
 
 The extension never changes the user's global Basic Memory default project.
 
@@ -114,6 +115,28 @@ With `bm_graph`, Relations lists all indexed, resolved connections. Otherwise it
 On a server that exposes `bm_graph`, run `/bm_open Personal/pi --graph`, choose **Project graph** after opening a project, or type `:graph project` from a note. In a note, `g` or `:graph` opens its one-hop neighborhood. The graph uses the same layout in both views and includes isolated nodes.
 
 Use `hjkl` to pan, `+`/`-` to zoom, `f` to fit, `/` to find a node, and `Tab` to move through nodes. Enter opens the selected note; going back restores your graph selection and camera. Use `i` for the relation inspector and `g` inside the graph to switch scope. Nodes are assembled from indexed paths and resolved edges; the graph tool never fetches note bodies. Older Basic Memory MCP servers need an update before they can supply the full project graph.
+
+## Remote self-hosted server
+
+To use an existing self-hosted Basic Memory MCP server without starting a second local knowledge graph, add the remote server through Pi's native MCP and set `mcpUrl` so checkpoint recall and capture also go remote:
+
+```bash
+pi mcp add basic-memory --url http://memory.example.internal:8330/mcp
+```
+
+Then in `.pi/basic-memory.json`:
+
+```json
+{
+  "transport": "cli",
+  "project": "main",
+  "mcpUrl": "http://memory.example.internal:8330/mcp",
+  "autoRecall": true,
+  "autoCapture": true
+}
+```
+
+Native MCP gives the model remote `bm_search`/`bm_read`/`bm_write` tools and drives the note browser (`/bm_open`). `mcpUrl` routes the extension's recall and capture through the same remote server (a minimal Streamable HTTP MCP client in `extensions/remote-mcp.ts`), so no local graph is created. The fork's one-command installer (`scripts/connect_remote.py --client pi`) automates both steps. Keep `transport: "cli"`; `useHookFlow` still runs `bm hook` locally, so set it `false` or rely on the extension's own recall/capture when remote.
 
 ## Legacy adapter mode
 

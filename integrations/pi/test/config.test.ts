@@ -20,6 +20,7 @@ test("parseConfig applies safe defaults", () => {
     autoCapture: true,
     captureMinChars: 80,
     mcpServerName: "basic-memory",
+    mcpUrl: undefined,
     useHookFlow: true,
     debug: false,
   });
@@ -91,4 +92,12 @@ test("parseConfig rejects invalid known values", () => {
     /captureMinChars must be a non-negative number/,
   );
   assert.throws(() => parseConfig([]), /must be a JSON object/);
+});
+
+test("parseConfig reads optional mcpUrl with snake_case alias", () => {
+  assert.equal(parseConfig().mcpUrl, undefined);
+  assert.equal(parseConfig({ mcpUrl: "http://memory.internal:8330/mcp" }).mcpUrl, "http://memory.internal:8330/mcp");
+  assert.equal(parseConfig({ mcp_url: "http://memory.internal:8330/mcp" }).mcpUrl, "http://memory.internal:8330/mcp");
+  assert.throws(() => parseConfig({ mcpUrl: "" }), /mcpUrl must be a non-empty string/);
+  assert.throws(() => parseConfig({ mcpUrl: 123 }), /mcpUrl must be a non-empty string/);
 });

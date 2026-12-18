@@ -16,6 +16,7 @@ export interface BasicMemoryPiConfig {
   autoCapture: boolean;
   captureMinChars: number;
   mcpServerName: string;
+  mcpUrl?: string;
   useHookFlow: boolean;
   debug: boolean;
 }
@@ -54,6 +55,8 @@ const ALLOWED_KEYS = new Set([
   "capture_min_chars",
   "mcpServerName",
   "mcp_server_name",
+  "mcpUrl",
+  "mcp_url",
   "useHookFlow",
   "use_hook_flow",
   "debug",
@@ -204,6 +207,7 @@ export function parseConfig(raw: unknown = {}): BasicMemoryPiConfig {
       DEFAULT_CONFIG.mcpServerName,
       "mcp_server_name",
     ),
+    mcpUrl: optionalStringConfigValue(data, "mcpUrl", "mcp_url"),
     useHookFlow: booleanConfigValue(data, "useHookFlow", DEFAULT_CONFIG.useHookFlow, "use_hook_flow"),
     debug: booleanConfigValue(data, "debug", DEFAULT_CONFIG.debug),
   };

@@ -12,14 +12,13 @@
 ## Remote self-hosted clients (this fork)
 
 Use your existing Basic Memory MCP server without starting another knowledge
-graph on the client. The fork provides a one-command installer for **Codex** and
-**Antigravity CLI (agy)**. The original upstream plugins remain unchanged.
+graph on the client. The fork provides a one-command installer for **Codex**, **Antigravity CLI (agy)**, and **Pi**. The original upstream plugins remain unchanged; the Pi package gains an optional remote mode.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/main/install.sh | bash
 ```
 
-Choose `codex`, `agy`, or `both` and enter your complete Streamable HTTP MCP
+Choose `codex`, `agy`, `pi`, or `both` and enter your complete Streamable HTTP MCP
 URL (for example, `http://memory.example.internal:8330/mcp`).
 
 Non-interactive usage:
@@ -27,6 +26,7 @@ Non-interactive usage:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/main/install.sh | bash -s -- --client codex --url http://memory.example.internal:8330/mcp
 curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/main/install.sh | bash -s -- --client agy --url http://memory.example.internal:8330/mcp
+curl -fsSL https://raw.githubusercontent.com/slhaf/basic-memory/main/install.sh | bash -s -- --client pi --url http://memory.example.internal:8330/mcp
 ```
 
 No manual clone is required. The installer downloads a temporary source archive
@@ -49,6 +49,11 @@ existing BM remember and decision skills, not an automatic checkpoint. It does n
 Codex's local lifecycle envelope archive. See [AGY lifecycle details](plugins/agy/README.md). Both keep note writes on the
 remote server. The uv-managed hook runtime is local, but no second local
 knowledge graph is needed for remote recall.
+
+Pi connects through its native MCP support (`pi mcp add basic-memory --url ...`)
+for model tools and the note browser, and the Pi package's optional `mcpUrl`
+config routes checkpoint recall and capture to the same remote server. No
+second local graph is created.
 
 
 ## Skip the install — try Basic Memory in the cloud
